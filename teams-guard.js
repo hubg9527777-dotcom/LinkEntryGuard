@@ -78,6 +78,9 @@
     event.stopPropagation();
     if (['click', 'auxclick', 'keydown'].includes(event.type)) {
       showNotice();
+      // A page can dispatch synthetic events. Block those too, but do not
+      // let a page manufacture user-click history in the extension.
+      if (event.isTrusted !== true) return;
       try { chrome.runtime.sendMessage({ type: 'teams-link-blocked', url })?.catch?.(() => {}); }
       catch { /* Guard still blocks the DOM action if background is unavailable. */ }
     }

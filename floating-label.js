@@ -84,6 +84,7 @@
     const original=state.name;
     const input=document.createElement('input');
     input.maxLength=24;input.value=original;input.setAttribute('aria-label','编辑浏览器备注');
+    input.setAttribute('autocomplete','off');input.setAttribute('spellcheck','false');
     chip.replaceChildren(dot,input);
     let cancel=false;
     input.addEventListener('keydown',e=>{
@@ -108,7 +109,7 @@
     if(!event.isTrusted || editing || !state.show || event.button!==0 || dragging)return;
     const pos=applyPosition(state.position);
     dragging={id:event.pointerId,x:event.clientX,y:event.clientY,
-      initial:pos,moved:false};
+      initial:pos,last:pos,moved:false};
     try {chip.setPointerCapture?.(event.pointerId);} catch { /* unsupported */ }
   });
   chip.addEventListener('pointermove',event=>{
@@ -116,7 +117,7 @@
     const dx=event.clientX-dragging.x,dy=event.clientY-dragging.y;
     if(!dragging.moved && Math.hypot(dx,dy)<5)return;
     dragging.moved=true;chip.classList.add('dragging');
-    applyPosition({top:Math.round(dragging.initial.top+dy),
+    dragging.last=applyPosition({top:Math.round(dragging.initial.top+dy),
       right:Math.round(dragging.initial.right-dx)});
   });
   function endDrag(pointerId){
@@ -129,10 +130,9 @@
     // to the starting point. Only the popup's explicit reset restores defaults.
     try {chip.releasePointerCapture?.(pointerId);} catch { /* unsupported */ }
     if(!previous.moved){applyPosition(state.position);return;}
-    const position=applyPosition({
-      top:Number.parseInt(node.style.top,10),
-      right:Number.parseInt(node.style.right,10)
-    });
+    // The host belongs to the shared DOM; a page can alter its inline style.
+    // Persist only coordinates calculated in this closure.
+    const position=applyPosition(previous.last);
     state.position=position;
     chrome.runtime.sendMessage({type:'save-ui',changes:{position}})
       .then(response=>{if(!response?.ok)throw new Error('save failed');state=response.ui;render();})

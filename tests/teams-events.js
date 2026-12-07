@@ -18,7 +18,7 @@ const ctx=vm.createContext({window,document,URL,chrome:{runtime:{sendMessage:obj
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','teams-guard.js'),'utf8'),ctx);
 function emit(type,href,extra={}) {
  const link={nodeType:1,matches:()=>true,getAttribute:n=>n==='href'?href:n==='data-href'?(extra.dataHref || null):null};
- const ev={type,button:0,key:'',composedPath:()=>[link],prevented:false,stopped:false,
+ const ev={type,isTrusted:true,button:0,key:'',composedPath:()=>[link],prevented:false,stopped:false,
   preventDefault(){this.prevented=true},stopImmediatePropagation(){this.stopped=true},stopPropagation(){this.stopped=true},...extra};
  const fn=listeners.get(type);
  assert.ok(fn);
@@ -44,5 +44,8 @@ assert.equal(emit('click','data:text/html,hello').prevented,true);
 assert.equal(emit('click','customscheme:launch').prevented,true);
 assert.equal(emit('click','mailto:person@example.com').prevented,true);
 assert.equal(sent.length,11);
+assert.equal(emit('click','https://synthetic.test/',{isTrusted:false}).prevented,true);
+assert.equal(emit('keydown','https://synthetic.test/',{isTrusted:false,key:'Enter'}).prevented,true);
+assert.equal(sent.length,11,'synthetic events must not manufacture visit logs');
 assert.equal(sent[0].type,'teams-link-blocked');
 console.log('PASS: Teams link click, Ctrl/Shift-click, middle-click, keyboard, context menu, hash link and mouse down behavior.');

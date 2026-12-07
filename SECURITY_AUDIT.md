@@ -1,128 +1,100 @@
-# LinkEntryGuard 1.0.2 — 安全复审报告
+> 追加说明（1.0.3-r20261206.2）：下文为上一构建的完整审计记录，不等同于本次新代码的完整独立审计。原生白名单与事务阻断的针对性安全复核及测试见 `NATIVE_WHITELIST_FIX_1.0.3.md` 和 `TEST_RESULTS_1.0.3.txt`。
 
-审核日期：2026-11-25。审核基线：`LinkEntryGuard_1.0.2_NavigationSafety.zip`，内部构建 `1.0.2-r20261125.8`。修订构建 `1.0.2-r20261125.9`。产品版本始终为 1.0.2。
+# LinkEntryGuard 1.0.3 安全复审报告
 
-**结论：可作为本地验收候选；暂不建议正式发布，Checkout 已获批准并升级，待实机复验及远程 Actions 验证。** 本报告针对所获源码快照，不是用户本机或远程 Git 历史的审计证明。不将模拟测试视为 Chrome 实机测试，不宣称不存在未知漏洞。
+- 日期：2026-12-06；内部构建 `1.0.3-r20261206.1`。
+- 基线：`LinkEntryGuard_1.0.2_WhitelistFix_Source.zip`（61个文件），非用户 Mac 实际目录或 Git 历史。
+- 结论：完成静态源码复核、模式扫描、可安全实施的加固及自动化验证；是待实机验收的发布候选，不是无漏洞认证。
+- 产品版本依开发者明确要求升至并固定为 **1.0.3**；既有 1.0.2 历史文档保留。未改变名单访问次数策略、权限、存储键、数据模式或扩展身份，未推送 GitHub。
 
-## 1. 项目概况及范围
+## 1. 范围与依赖清单
 
-- Chrome Manifest V3 扩展，原生 JavaScript、HTML、CSS，Service Worker 后台，DNR 网络拦截；无服务端、数据库、桌面 IPC、远程代码加载、第三方运行库。
-- 基线 ZIP 内 59 个文件，其中 55 个 UTF-8 文本、4 个 PNG；含 11 个根目录 JS、3 个 HTML、3 个 CSS、Manifest、静态 DNR JSON、SVG/PNG 图标、16 个 Node 测试脚本、GitHub Actions YAML、忽略配置及历史文档。检查这些文件的源码、配置、数据流和静态资产引用；测试源码也在扫描范围内。
-- 无 package.json、lock、requirements、go.mod 等依赖清单；Node 测试只使用标准库，未安装第三方包。构建采用 Git archive 明确文件清单；本地 Node v22.16.0。
-- 当前输入 ZIP 无 .git，因此无法核验过去提交、分支/标签保护、远程仓库实际代码和已发布资产。
+原生 JavaScript、HTML、CSS，Chrome Manifest V3；Service Worker、DNR 静态/动态/会话规则。无 npm/Python/Go/Rust/Java 等依赖清单或锁文件，无第三方扩展运行包；npm audit 等无项目依赖图可审计。Chrome 最低版本116为 API 兼容性下限，不是安全推荐版本，应使用当前受支持并打补丁的 Chrome。
 
-## 2. 问题汇总（位置为修订后文件，旧问题原始位置相近）
+唯一外部 Action：`actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1`（官方 v7.0.1），两个 job 各引用一次，固定完整 SHA，`persist-credentials: false`。官方发布页及提交页确认版本和签名提交；项目安全页未列出公告。对 GitHub Advisory Database、OSV 和 NVD 进行了针对该名称的网页检索，未找到明确适用于该固定版本及当前工作流的 Critical/High 公告；命中的第三方 PR 工作流问题不能归为 Checkout 自身漏洞。不能将检索无命中当作数据库完整扫描。尝试获取固定提交的上游 package.json 和 package-lock.json，均未能取得，故其内部直接/间接版本和逐包漏洞 **待确认**。不虚构依赖清单或 CVE。官方仓库正常维护，无仿冒迹象。
 
-| ID | 类别 | 级别 | 位置 | 状态 |
+构建工具：本地 Node v22.16.0、Git 2.47.3、Bash、jq、zip/unzip；GitHub runner `ubuntu-24.04` 的实际软件版本由远程执行决定，待确认。Node 22 属 LTS，但此本地补丁版本旧于官方 2026-11-11 安全版本 v22.23.5，公开安全修复包含 HTTP/2 问题。本项目仅运行本地 JS、文件及模拟 API 测试，不建立 HTTP/2 服务；未证实该漏洞在本测试路径可利用。建议在维护者机器使用当前已发布的同系列安全更新（截至本日 v22.23.5 或后续已发布修订），并关注官方预告的 12 月 9 日更新。未更改容器系统工具或宣称重新测试于新 Node。GitHub runner 及其预装工具应持续更新。新增发布校验使用 runner 预装 jq；无新增扩展运行依赖或 Action。
+
+## 2. 问题清单（行号为修订版）
+
+| 编号 | 类别 | 级别 | 位置 | 状态 |
 |---|---|---|---|---|
-| S01 | 代码 | Medium | background.js:514–562 | 已修复：临时规则安装后未立即核验，安装结果不明时缺少统一清理 |
-| S02 | 代码 | Low | background.js:778–787 | 已修复：SPA 补充阻止可覆盖等待中的独立导航 |
-| S03 | 代码 | Low | background.js:628–637 | 已修复：Teams 子框架可进入备注写入消息路径（须有扩展内容脚本执行能力） |
-| S04 | 密钥/发布 | Low | .gitignore:24–29 | 已加固：额外排除本地压缩包、备份和常见凭据配置 |
-| D01 | 依赖 | Medium | .github/workflows/release.yml:21,49 | 已修复：开发者批准升级至 v7.0.1，固定完整 SHA；远程执行待确认 |
-| R01 | 代码/隐私 | Medium | background.js:179–183,290–300; confirm.js:10–19; lists.js:70 | 待开发者决定：完整 URL 可能进入确认页 fragment、本地名单及备份 |
-| R02 | 代码 | Medium | background.js:418–502,514–562,755–775 | 建议关注：一次授权不是原子请求许可，Chrome 拒绝撤销与紧急阻断时无法保证保护 |
-| R03 | 代码 | Medium | background.js:640–704; manifest.json | 待开发者决定：未授权无痕扩展运行时，后续导航不在保护范围 |
-| R04 | 代码 | Medium | rules/failsafe.json; manifest.json; background.js:290–300,778–787 | 建议关注：DNR 仅主文档网络请求，POST/缓存/SPA/内部页等覆盖限制 |
-| R05 | 代码 | Low | floating-label.js:4–66; manifest.json | 建议关注：网页内浮层不是可信浏览器安全界面，可能隐藏或仿冒 |
-| R06 | 代码 | Low | background.js:124–151 | 建议关注：循环保护为内存启发式，后台重启/不同标签可重置 |
-| R07 | 代码/隐私 | Medium | background.js:44–55,158–166,271 | 建议关注：本地明文与存储隔离初始化窗口，隔离失败保留名单以避免丢失策略 |
-| R08 | CI/CD | Medium | .github/workflows/release.yml:3–6,41–79 | 待确认：远程标签保护、发布权限、实际 Actions 执行 |
-| R09 | 密钥 | 待确认 | Git 历史（未提供） | 待确认：历史凭据泄露与本机敏感文件跟踪情况 |
+| A01 | 代码 | Low | background.js:373–384, 787–794 | 已加固 |
+| A02 | 代码 | Low | background.js:574–598 | 已修复 |
+| A03 | 代码 | Low | background.js:629–633, 705–709 | 已加固 |
+| A04 | 代码/CI | Medium | .github/workflows/release.yml:72–88 | 已加固 |
+| D01 | 依赖/开发环境 | Medium | 本地 Node v22.16.0；runner 工具版本 | 建议关注，补丁待环境维护者落实 |
+| R01 | 代码/隐私 | Medium | background.js:274–284, confirm.js:10–19 | 待开发者决定 |
+| R02 | 代码/授权边界 | Medium | background.js:429–547, 752–780 | 待开发者决定 |
+| R03 | 代码/访问边界 | Medium | background.js:629–665, manifest.json | 建议关注 |
+| R04 | 代码/可用性 | Low | background.js:498–547, list-quick.js:73–75 | 建议关注 |
+| R05 | 代码/CI | Low | .github/workflows/release.yml:78–95 | 建议关注 |
+| R06 | 代码/隐私 | Low | background.js:43–59, floating-label.js | 建议关注 |
 
-评级为本项目定性风险，非 CVSS 或公开 CVE。S01–S04 是原安全复审实际修改项（1 Medium，3 Low）；D01 为随后获批的 Medium 依赖升级；没有发现可由当前快照证实的 Critical/High 漏洞。R 系列是设计边界或未验收风险，并非全部为可独立利用的漏洞。
+本轮实际修复/加固：1 Medium、3 Low；未发现可由当前证据证实的 Critical/High 项目漏洞。表中的未决风险是独立统计，不能写成全部修复。环境工具的公开漏洞严重度与项目上下文评级不同。
 
-## 3. 已修复问题、触发条件与验证
+## 3. 具体修改与条件
 
-### S01 临时授权规则读回验证
+**A01：后台健康检查并发一致性。** 原先全局规则修复在队列之外，临时权限清理及名单同步分两次进入队列。并发状态查询/名单编辑可能观察到不同阶段的状态，导致瞬时状态不一致；不是已证实远程绕过。修订将全局、会话、名单核验集中于同一个 `runRules` 串行任务，初始化复用该路径。新增挂起健康检查并发测试，验证其间后续规则任务不得插队。已有异常撤销和紧急规则保持。
 
-基线 background.js:514–553 在 updateSessionRules 成功返回后记录并使用规则，但未在导航前读回核对，直至以后清理检查才发现规则不一致。如果实际规则缺失、与目标不一致，或者 API 返回失败且结果不明确，可能造成重复确认、未预期的放行范围或遗留规则。正常 Chrome API 按文档应原子地处理更新；没有证明网页可以任意修改 DNR 规则，故定性 Medium 防御加固，不宣称已存在可远程利用的绕过。
+**A02：过期确认页面的名单读取。** 原入口只比较 `tab.url`，未校验 `pendingUrl`；排队后标签也可能已改变。用户在后台读取期间导航至其他页时，旧页面可能显示已失效的名单状态；实际放行本来还有独立校验。现在入口及串行读取前后均使用 `assertCurrentTab`，名单修改继续使用已有的 sourceCheck。测试 pendingUrl 场景拒绝旧读取和写入。
 
-修改：在安装前记录尝试的临时规则；安装后读回所有会话规则，与已追踪规则逐一比较，检查 ID、优先级、action、精确 URL 正则及 tabIds 等完整结构。缺失、不匹配或出现未追踪规则时不发送导航，清理尝试的授权及孤立规则；撤销失败沿用既有紧急阻断和异常状态。正常成功路径、25 秒时限、黑名单优先、精确网址授权、同源提示均不改变。新增 tests/confirm-integration.js 故障注入：扩大 tabIds、规则缺失、安装结果异常、并发目标改变。
+**A03：后台入口网址长度一致性。** 确认 UI 已拒绝超过1600字符的 URL，普通放行也有限制，但未授权无痕运行的直接创建分支没有相同入口校验。只有受信任扩展页面消息或错误前端才可触发，不是外部网页可直接调用的接口。两个打开消息统一早期拒绝超长 URL；测试包含无痕未授权状态，不创建窗口或导航。未改变原 UI 允许的网址范围。
 
-### S02 SPA 旧事件覆盖新导航
+**A04：发布标签与打包源码一致性。** `gh release create --verify-tag` 仅保证标签存在；如果有仓库标签写权限的人或其他发布流程在打包后移动标签，可能将旧源码包挂到新提交的同名 Release。发布前重新查询远程 Git ref，支持轻量和附注标签（有界解引用），检查最终 commit 与实际打包 HEAD 相同，否则拒绝。另核对 manifest 版本。保留固定 Action SHA、只读 verify/写权限 release 分离、显式安装包清单。新增 shell mock 测试：正常、附注、移动、缺失、错误版本。API 检查与创建 Release 仍不是原子操作（R05），推荐保护标签/不可变 Release；不擅自修改仓库设置。
 
-基线 background.js:770–779：历史地址变化后异步读取名单和当前标签；仅比对 tab.url，未检查 pendingUrl。用户此时在同一标签发起新的导航，可能被旧 SPA 黑名单处理覆盖。修改：不同 pendingUrl 存在时不再覆盖，新的网络导航仍按 DNR 规则处理。这不是关闭 SPA 黑名单检查。新增故障测试，原有正常 SPA 黑名单测试也保留。Chrome 事件异步，不保证绝对原子。
+## 4. 逐文件/模块复核摘要
 
-### S03 收窄 Teams 框架写入权限
+| 文件 | 检查及结果 |
+|---|---|
+| manifest.json | MV3、最小兼容版本、仅 HTTP(S) 广泛主机权限；为全局导航保护及悬浮标签所需，未扩大。无 externally_connectable、无 nativeMessaging、无 file:// 权限。仅 confirm.html 对 HTTP(S) 可访问；后台仍校验顶层发送者。 |
+| rules/failsafe.json | 静态主文档阻断，低于动态确认；异常时紧急规则高于精确放行。 |
+| background.js | 消息发送者、frameId、目标 URL、版本协议、存储隔离、名单事务/回滚、精确规则及读回、撤销、SPA 黑名单、日志域名及右键短期令牌；A01–A03。 |
+| policy.js | HTTP(S)、用户凭据、精确/目录/同源、正则转义、黑名单优先；片段不进入网络匹配。 |
+| list-tools.js | 本地文本补全，拒绝危险协议，JSON 格式/上限/重复规则；导入不执行代码，冲突保留原规则。 |
+| ui-transport.js | 固定构建协议、读重试、写不自动重放；请求超时不是后台取消。 |
+| confirm.js / confirm.html / confirm.css | 顶层窗口检查、URL 纯文本、按钮状态、重试、目标片段变化；隐私残余 R01。 |
+| list-quick.js | 黑白名单状态、匹配快照、自动打开、编辑和重试；不恢复次数限制。 |
+| lists.js / lists.html / lists.css | 本地导入、预览、导出、撤销、选择、编辑、单行长网址提示、文本 DOM sink；名单含敏感参数的隐私风险仍需用户注意。 |
+| popup.js / popup.html / popup.css | 本地备注、状态和最近日志，脱敏诊断；界面状态非真实网络成功证明。 |
+| floating-label.js | closed shadow、受信任事件入口、限次 DOM 恢复；网页仍可覆盖/仿冒视觉内容，重要判断以原生弹窗为准。 |
+| teams-guard.js | 专用捕获阻断、右键复制、消息来源限制；不宣称阻止所有非标准脚本导航。 |
+| page-click-guard.js | 兼容占位，不注入或抢占普通网站点击。 |
+| icons/* | 4 PNG 与 1 SVG；SVG 无脚本或远程引用；PNG 静态资源，未进行专门隐写取证。 |
+| .github/workflows/release.yml | tag push、版本校验、固定 SHA、非 PR 特权触发、权限隔离、无直接表达式插入 shell、明确打包清单；A04。 |
+| .gitignore | 忽略 .env、密钥、凭据、导出名单、ZIP、dist 等；无法保护此前已经跟踪的文件。 |
+| tests/*.js | 17组本地模拟脚本；fixture URL/Token 为测试数据，无真实凭据；检查静态、消息、隐私、异常、连续导航、界面及 CI。 |
+| README、CHANGELOG、历史审计/测试/修复文档 | 作为历史资料保留，扫描凭据；以本报告和新测试记录为当前结论。 |
 
-基线 background.js:620–628 允许经 isTeamsContent 验证的子框架发送 save-ui；悬浮备注本身只在顶层运行，因此无功能必要。普通网页不能直接访问扩展消息端口；利用前提是能够控制扩展内容脚本执行或出现其他消息边界缺陷。修改：Teams 的 save-ui 必须 frameId===0，原有多框架 Teams 拦截与日志权限保留；测试子框架写入被拒绝。
+注入、XSS、动态代码、远程脚本、路径穿越、CSRF/SSRF、CORS、认证绕过、密钥、弱加密、TLS 检查：项目无服务器数据库、命令执行入口、网络上传逻辑、远程代码或本地原生 IPC；未发现对应可证实漏洞。扩展特权消息和导航重定向不是传统 Web 服务接口，已按实际信任边界检查。JSON 导入为数据而非代码；发布 ZIP 只从显式 Git 跟踪文件生成，不解压用户上传档案。不存在需要配置的应用端密钥，故不创建无用的 .env.example。
 
-### S04 发布文件防误提交
+## 5. 凭据扫描
 
-基线忽略规则覆盖 .env、证书及名单导出；本轮额外排除 *.zip、*.tar.gz、*.bak、credentials.json、secrets.json。此举仅防止新文件误加入 Git，不会自动取消跟踪已经提交的文件，不会删除文件。CI 明确安装包允许清单不变。
+扫描源码、测试、示例、历史文档、配置、静态资源；本轮报告写入前共64文件（60 UTF-8文本，4 PNG）。使用常见 GitHub token、AWS key、Google key、API key、JWT、私钥、Webhook、URL 用户凭据与敏感赋值模式。只匹配 `tests/confirm-integration.js:272`、`tests/list-tools.js:8,25` 三个故意构造的无效凭据 URL 样例；未发现真实硬编码凭据。此为模式扫描，非完整熵分析/隐写检测；本环境无 gitleaks。源 ZIP 不含 .git，历史提交、远端仓库和用户本机私人名单均未审计。已提交过的凭据必须在对应平台撤销/轮换，单纯删除不够。
 
-### 文档和构建标记
+## 6. 未决风险、方案和建议
 
-background.js、ui-transport.js 以及对应测试中的内部标记同步 .9；Manifest 版本仍 1.0.2。README 修正显示的构建号和无痕成功后原标签处理说明。将原 SECURITY_AUDIT.md 保留为 SECURITY_AUDIT_PRERELEASE_ARCHIVE.md，本报告作为当前版本报告。
+- R01：完整 URL fragment 用于 DNR 重定向确认页，可能出现在历史或诊断环境；存储名单/导出可包含 URL 查询参数。选择保留（现有行为、推荐暂时保留并避免敏感 URL 入名单），或设计令牌化替代并验证 MV3 请求前机制。不能承诺无敏感 URL 泄露。
+- R02：精确、标签级 session allow 并非原子单次许可；后台休眠时定时清理不保证实时，重启后孤儿规则由后台清理；Chrome 同时拒绝撤销与紧急阻断时无法确保 fail closed。维持现有策略（推荐），或采用更严格的受管浏览器/网络层方案（会改变部署）。不要扩大成全标签或整个同源临时放行。
+- R03：无痕未授权时后续网页不受扩展保护；DNR 不覆盖所有 Service Worker/CacheStorage、特殊协议或纯客户端导航；POST 请求重建可能改变方法/上下文。保留当前用户明确认可的行为，或强制无痕运行授权（业务改变，需同意）。主机广权限是功能必要条件，收窄会改变全局保护。
+- R04：白名单已取消固定次数限制，真正的重定向环可能持续，浏览器可自行终止或用户关闭标签。不是访问权限绕过；建议以后仅对可验证的程序异常做处理，不恢复按次数暂停。Facebook checkpoint、Muse 登录流程仍由网站自身控制，未在本环境验证。
+- R05：发布前远端标签检查仍存在检查与使用之间的窗口。建议保护 v* 标签、启用适当的仓库规则/不可变发布、限制发布写权限，保留历史版本；未擅自更改远程配置。
+- R06：若 storage.local 受信任上下文隔离 API 失败，程序停止访问/写日志并尝试删除既往日志，不擅自清除用户名单或备份；旧存储未必已隔离。悬浮名称显示是网页层 UI 而非身份认证。建议保持 Chrome 更新、发生隔离异常停止使用并排查，不通过本地文件读取个人资料。
+- D01：开发工具补丁应由维护者环境更新；Checkout 上游锁文件和间接依赖完整扫描待确认。没有发现需要立刻变更产品依赖大版本的证据。无需为此擅自升级产品或重装系统。
 
-## 4. 依赖漏洞与供应链核查
+## 7. 验证与交付
 
-| 项目 | 当前实际配置 | 核查结论 |
-|---|---|---|
-| 第三方运行依赖 | 0 | 无 npm/pip 等依赖需审计 |
-| actions/checkout | v7.0.1；3d3c42e5aac5ba805825da76410c181273ba90b1（两次使用同一依赖） | 官方 release 标记 Verified，链接至该完整 SHA；保留 v7 的安全默认值；项目仅在 tag push 时执行，不执行 PR head |
-| Node.js | 本地 v22.16.0；GitHub runner 由 ubuntu-24.04 提供，Action 实际运行时 GitHub 已转 Node24 | 官方说明 v5 起原生支持 Node24，要求 runner 至少 v2.327.1；v7.0.1 已获批准升级，实际托管 runner 版本待远程验证 |
-| Git / gh / unzip / sha256sum | GitHub runner 预装；没有项目锁定的实际版本 | 远程运行版本待确认；本地只验证 Git archive/unzip |
-| Checkout 上游传递依赖 | 未 vendoring，项目无其锁文件 | 固定 SHA 固定 Action 内容；尝试获取该版本 action.yml、package.json 的在线请求未成功，上游锁文件与完整内部 SBOM 待确认，未编造实际版本 |
+基线16组均通过；修订后17/17组通过，全部 JS 语法检查通过，YAML解析及各 shell 片段语法检查通过。连续导航回归：同一标签25次同一白名单 URL、25次不同白名单 URL，原阈值内均通过；仍按精确规则放行并撤销，黑名单优先，未授权网址不自动打开。新增回归覆盖 A01–A04。权限比较显示 manifest 仅 version/version_name 变化。见 TEST_RESULTS_1.0.3.txt。
 
-查询范围：GitHub Advisory Database、Checkout 官方安全页、release/changelog、OSV、NVD；精确 advisory 筛选及 raw 文件部分请求失败，搜索结果未发现明确适用于本工作流的 Critical/High 公告。不能据此宣称上游内部依赖全无漏洞。GitHub Checkout 官方安全页显示无已发布安全公告；不是独立漏洞数据库全量证明。没有使用 npm audit 等工具，因为不存在适用的包清单；本地未安装 gitleaks、trufflehog、osv-scanner。本轮未引入扫描器下载或依赖。
+真实 Chrome：本容器策略文件明确包含 ExtensionInstallBlocklist=*、IncognitoModeAvailability=1、URLBlocklist=*；未绕过管理策略，未进行真实扩展安装验收。远端 Actions 未执行；用户真实 Facebook/Muse/Teams 测试及多 Profile 验证待确认。安装包采用工作流同一 Git archive 文件清单在临时仓库构建。源码包不含 .git，不影响远端历史。待验收后使用新标签 v1.0.3，无需删除旧 v1.0.2。
 
-**D01 决策结果（2026-11-25）**：开发者明确批准 v7.0.1。两处 checkout 已更新为同一完整提交 SHA，保留 `persist-credentials: false`、固定 github.sha、仅标签触发及测试/发布权限隔离；不启用 `allow-unsafe-pr-checkout`。官方发布页显示签名已验证，提交页面确认完整哈希，发布说明包括 Git 配置参数转义及依赖更新。官方 README 声明 Node24 支持；没有在本地执行上游 Action，也没有独立验证签名。此次精确 action.yml 和安全公告页面抓取失败，内部依赖 SBOM 和远程 runner 兼容性仍待确认。D01 配置修复已完成，不代表上游所有漏洞已排除。插件运行文件及内部构建号 .9 不变。
+## 8. 官方参考（2026-12-06 查询）
 
-本次追加核验来源：
 - https://github.com/actions/checkout/releases/tag/v7.0.1
 - https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
-- https://github.com/actions/checkout/blob/main/README.md
-
-来源（本轮检索）：
-- https://github.com/actions/checkout/releases/tag/v4.4.0
-- https://github.com/actions/checkout/releases
-- https://github.com/actions/checkout/blob/main/CHANGELOG.md
 - https://github.com/actions/checkout/security
-- https://github.com/advisories/
-- https://osv.dev/ 与 https://nvd.nist.gov/
-- https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions/
-- https://nodejs.org/en/about/eol
-- https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest/
-
-## 5. 逐文件安全检查与功能验收
-
-| 文件/范围 | 核查内容与证据 |
-|---|---|
-| manifest.json、rules/failsafe.json | 权限为 tabs/storage/declarativeNetRequest/webNavigation/alarms/contextMenus，HTTP(S) 主机权限用于现有请求前确认及悬浮备注，未增加权限；仅 confirm.html web-accessible；无 externally_connectable；MV3 默认 CSP；静态 block 兜底 |
-| background.js | 动态规则、黑名单优先级200、单次授权100、全局确认10、静态兜底1、紧急阻断1000；规则完整性、发送者页面/框架检查、名单快照、存储隔离、日志域名、临时授权清理、无痕和右键令牌；S01–S03 修补 |
-| policy.js、list-tools.js | URL 正规化、禁止凭据、同源/目录/精确边界、正则转义、无效输入/协议拒绝、300条及大小限制、导入 JSON schema、去重与冲突保留；未发现动态执行或原型污染明确利用路径 |
-| confirm.js/html/css | 原始目标比对、嵌入页禁用、普通/无痕按钮、取消、状态回读、连续访问提示；DOM textContent；未发现用户输入进入 HTML 执行点；确认 URL 隐私及导航竞争仍有平台边界 |
-| list-quick.js、lists.js/html/css | 快捷增删、转换、备注、范围确认、单行悬停、连续操作、批量预览、导出、撤销、规则检测、并发快照；导入文件仅本地 JSON 解析，未执行或解压；输出使用文本节点；无自动访问或上传 |
-| popup.js/html/css、ui-transport.js | 身份显示、状态与重试、只读请求重试与写入不重放、脱敏诊断、名称与悬浮开关；名单查询失败时禁用访问；UI 正常状态不是每个网页注入的证明 |
-| floating-label.js | 顶层注入、closed shadow DOM、真实用户拖动/编辑入口、位置边界、事件同步；网页能隐藏/仿冒浮层，不能作为可信身份证明；不读取本地 Profile 配置文件 |
-| teams-guard.js | Teams 专用捕获点击、键盘、中键、拖动、右键复制；未恢复普通网页通用点击抢占；无法保证识别所有网站脚本行为 |
-| page-click-guard.js | 空兼容占位文件，不在 manifest 注入，保留 Google 九宫格修复 |
-| icons/ | 4 PNG、1 本地 SVG；本地引用，无远程资源或脚本 |
-| .github/workflows/release.yml、.gitignore | 仅 tag push，测试 contents:read、发布 contents:write，固定 SHA，不持久化 checkout 凭据，shell 变量引用、标签版本校验、Git archive 允许清单；D01 已升级；R08 待确认 |
-| tests/*.js、README、历史报告和说明 | Node 标准库；无实际账户凭据；文档中历史版本与旧测试结论不作为本轮证据；测试为 API/DOM 模拟 |
-
-SQL/NoSQL、服务器 CSRF/CORS/SSRF、命令注入、路径穿越、桌面 IPC、TLS 校验关闭、弱加密算法不适用或在当前源码中未发现对应调用面。没有服务端或数据库。浏览器 URL 跳转是产品功能，不等同于服务端开放重定向；仍须确认具体目标、协议和名单。未发现 eval/Function 动态执行、远程脚本加载、危险 HTML 注入点。不能替代动态渗透测试。
-
-## 6. 凭据检查
-
-本地模式扫描 59 个基线文件（55 文本、4 二进制图片），覆盖私钥标头、GitHub Token、AWS Key、Google API Key、OpenAI 风格 Key、JWT、常见 Webhook、数据库连接串、带凭据 URL、硬编码敏感变量；仅命中 tests/list-tools.js:8,25 与 tests/confirm-integration.js:248 的示例凭据网址，属于无效输入/安全回归夹具。GH_TOKEN 使用 GitHub 临时 token 环境变量，不是硬编码密钥。未发现实际密钥；不新增无意义 .env.example。无 .git，无法确认已跟踪文件历史与曾泄露凭据。若后续发现真实泄露，须立即作废、重新生成并检查访问记录，不能仅删源码。
-
-## 7. 剩余风险与需要决定的事项
-
-- R01/R07：DNR 重定向将完整目标放入 fragment；精确匹配规则、撤销备份、导出文件可含查询参数。日志持久化仅记录域名等，循环检测的 URL 正则仅内存保存。建议继续禁止保存敏感登录链接；未来可选择改变确认页 URL 传输机制，但必须证明能保留请求前保护和目标准确性，不能擅自使用网页发送的数据替代可信目标。存储隔离失败时拒绝名单读取和写入，既有名单没有被删除；不能保证底层浏览器隔离设置异常时已有数据完全不可访问。是否拒绝敏感参数或改变存储方式需开发者决定。
-- R02：DNR 不提供某次重定向链专属授权，短时精确 allow 仍可能在撤销前被同一标签复用；Chrome 同时拒绝撤销与紧急规则时应停止使用该 Profile、重新加载扩展。建议保持原有安全策略，不自动扩大同源/跨站权限。
-- R03：未授权扩展在无痕窗口中运行时，仍允许用户明确选择无痕打开，但后续导航不受插件控制。可选强制要求无痕授权（改变已确认的行为）或继续现状并明确提示。当前不改变业务逻辑。
-- R04：主文档网络请求不能覆盖所有 SPA、缓存、Service Worker、特殊协议等；POST 重放、复杂登录/下载、不同扩展规则竞争需实机验证。不是防火墙或恶意网站检测器。
-- R05：网页内悬浮备注可被网页遮挡或仿冒，身份确认优先看浏览器原生扩展弹窗，备注中不要存秘密。
-- R06：导航循环阈值为同标签30秒内同 URL 第3次或累计第13次暂停自动打开；不是跨后台重启的持久安全限制。不同标签互相独立，手动确认可继续；无扩大授权。建议保留内存设计以保护隐私。
-- R08/R09：建议限制 tag push 和仓库写权限、启用可用的 secret scanning、核验 Git 历史并完成实际 Actions。已有 v1.0.2 标签不得强制移动，需单独决定发布策略。
-
-## 8. 测试与发布门槛
-
-基线 16/16 Node 测试脚本通过；修订后 16/16 通过，新增故障注入包含在既有 confirm-integration.js。全部 27 个 JS 文件语法检查通过。测试覆盖 Teams、普通导航不抢占、名单与范围、无痕 API、悬浮备注、消息权限、临时授权、存储故障、循环识别、导入导出及 CI 静态校验。详见 TEST_RESULTS_1.0.2.txt。本地构建依照 workflow 的 Git archive 清单，另行验证 ZIP；没有调用 gh release create。
-
-本环境读取到 Chromium 管理策略 ExtensionInstallBlocklist=["*"]、IncognitoModeAvailability=1、URLBlocklist=["*"]，因此未尝试绕过策略进行真实浏览器安装。Google 九宫格、Drive、Gmail、Gemini、Teams/TIM、多 Profile、真实 DNR 规则序列化、无痕、循环暂停及所有 UI 操作的修订版联调仍待确认。用户此前实测 NavigationFix 正常，不代表最新 .9 实机测试已通过。
-
-发布建议：D01 已批准并升级；核查远程 Git 历史；再实机复验，最后触发 GitHub Actions。没有推送、没有移动标签、没有增加浏览器权限或第三方运行依赖。
+- https://github.com/advisories 、https://osv.dev/ 、https://nvd.nist.gov/ （网页检索，非完整数据库导出）
+- https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest
+- https://nodejs.org/en/about/previous-releases
+- https://nodejs.org/en/blog/release/v22.23.5/
+- https://nodejs.org/en/blog/vulnerability/december-2026-security-releases （未来安全更新预告，非已发布版本）

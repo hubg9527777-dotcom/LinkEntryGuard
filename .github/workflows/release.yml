@@ -70,6 +70,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          expected="v$(node -p 'require("./manifest.json").version')"
+          [[ "$GITHUB_REF_NAME" == "$expected" ]]
+          # Resolve the current remote tag (lightweight or annotated), not just
+          # its existence. Avoid publishing an archive for a moved tag.
+          ref_json=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME")
+          object_type=$(jq -er '.object.type' <<< "$ref_json")
+          object_sha=$(jq -er '.object.sha' <<< "$ref_json")
+          for depth in {1..8}; do
+            [[ "$object_sha" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$object_type" == tag ]] || break
+            ref_json=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha")
+            object_type=$(jq -er '.object.type' <<< "$ref_json")
+            object_sha=$(jq -er '.object.sha' <<< "$ref_json")
+          done
+          [[ "$object_type" == commit && "$object_sha" == "$(git rev-parse HEAD)" ]] || { echo "Release tag changed; refusing to publish"; exit 1; }
           gh release create "$GITHUB_REF_NAME" \
             "dist/LinkEntryGuard-${GITHUB_REF_NAME}.zip" \
             --repo "$GITHUB_REPOSITORY" \

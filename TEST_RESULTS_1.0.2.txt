@@ -1,4 +1,4 @@
-LinkEntryGuard 1.0.2-r20261125.9 / Checkout v7.0.1
+LinkEntryGuard 1.0.2-r20261206.1 / Checkout v7.0.1
 v22.16.0
 PASS: all JavaScript syntax
 === tests/always-visible.js ===
@@ -15,6 +15,8 @@ PASS: extension/authorized-incognito note, restoration after DOM removal, user-o
 [LEG] confirmation rejected
 [LEG] confirmation rejected
 [LEG] confirmation rejected
+[LEG] confirmation rejected
+PASS: 50 automatic whitelist navigations in one tab, including 25 repeated URLs; no broader grants, blacklist and unlisted targets still enforced.
 PASS: persisted intercept rule, fail-safe, one-time confirmation, exact URL, cleanup, source authorization, log privacy.
 === tests/confirm-page.js ===
 PASS: confirmation page renders profile, offers distinct normal/incognito actions, restores buttons on errors.
@@ -44,8 +46,6 @@ PASS: manifest, URL validation, Teams host matching and JS syntax.
 PASS: actual UI script order, shared transport, screenshot-like list failure, retry recovery, blacklist remains blocked.
 === tests/ui-transport.js ===
 PASS: read retry, stale build identification, no automatic mutation replay.
-PASS: 16/16 test scripts
-PASS: workflow YAML parsed; exact v7.0.1 SHA and credential restrictions checked
-PASS: local Git archive; 25 files, CRC and byte equality verified
-PASS: all 24 non-document installation files byte-identical to previous audit source
-Remote GitHub Actions and real Chrome: not tested
+PASS: all 16 test scripts
+PASS: manifest, policy, static DNR and CI unchanged
+PASS: local Git archive allowlist, 25 files, ZIP integrity and byte equality

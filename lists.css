@@ -19,3 +19,49 @@
 .manager #testForm>small{margin:4px 0 8px}.manager #testResult{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.manager #testResult:not(:empty){padding:10px 12px;border:1px solid #dbe5df;border-radius:7px;background:#f4f7f5}.manager #testResult[data-kind=white]{color:#146544}.manager #testResult[data-kind=black],.manager #testResult[data-kind=error]{color:#a4262c}
 
 .profileIdentity{display:flex;flex-direction:column;gap:3px;padding:10px 12px;margin:0 0 10px;border:1px solid #dbe5df;border-radius:9px;background:#eff5f1;color:#244d3d;min-width:0}.profileIdentity small{font-size:11px;color:#51695e}.profileIdentity strong{font-size:15px;overflow-wrap:anywhere}.profilePolicy{display:flex;flex-direction:column;gap:2px;margin:8px 0;font-size:12px;line-height:1.5}.profilePolicy small,.profileHelp{display:block;font-size:11px;color:#596a61;line-height:1.5}.policyWhite{color:#146544}.policyBlack{color:#a4262c}.manager .profileIdentity{margin-top:14px}.manager .profilePolicy{flex-direction:row;flex-wrap:wrap;gap:8px 18px;font-size:13px}.manager .profilePolicy small{flex-basis:100%}.listTop strong{min-width:0;overflow-wrap:anywhere}.listTop .textButton{flex-shrink:0}.profileHelp{margin-top:5px}
+
+/* Redirect associations: existing rule rows keep their dimensions. */
+.redirectControls{padding:10px 12px;border:1px solid #dce3ea;border-radius:8px;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.redirectControls[hidden]{display:none;}
+.redirectControls small{flex-basis:100%;color:inherit;opacity:.8;}
+.redirectControls p{white-space:pre-line;margin:0;flex-basis:100%;font-size:13px;}
+.groupHeader{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 0;border-top:1px solid #dce3ea;margin-top:8px;}
+.groupHeader .groupTitle{flex:1;text-align:left;font-weight:600;overflow-wrap:anywhere;}
+.groupHeader button{font-size:12px;}
+
+
+#recentRedirect{margin:0 0 12px;padding:10px 12px;border:1px solid #dbe5df;border-radius:8px}#recentRedirectSteps{font-size:13px;line-height:1.5;padding-left:22px;overflow-wrap:anywhere}#recentRedirectSteps li{margin:4px 0}
+
+/* Group hierarchy: shared region, neutral structure; semantic colors only for rules. */
+.manager main{width:min(1100px,calc(100% - 36px))}
+.manager .groupToolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 4px;min-width:0}
+.manager .groupToolbar:has(#toggleGroups[hidden]){display:none}
+.manager #toggleGroups{font-size:13px;min-height:36px;font-weight:600}
+.manager #rows{display:grid;gap:12px;margin:8px 0 16px;min-width:0}
+.manager .ruleGroup{border:1px solid #c6d5ce;border-left:3px solid #638677;border-radius:10px;background:#fff;min-width:0}
+.manager .groupHeader{display:block;margin:0;padding:0;border:0;background:#eef4f1;border-radius:7px 9px 9px 7px}
+.manager .groupHeading{margin:0;font-size:inherit;min-width:0}
+.manager .groupTitle{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;min-height:64px;padding:12px 14px;border:0;background:transparent;border-radius:7px;color:#23332c;font-size:15px;font-weight:600;min-width:0}
+.manager .groupTitle:hover:not(:disabled){background:#e2eee7}
+.manager .groupTitle[aria-expanded=true]{border-radius:7px 9px 0 0}
+.manager .groupArrow{width:9px;height:9px;flex:none;border-right:2px solid #355e4e;border-bottom:2px solid #355e4e;transform:rotate(-45deg);margin:0 4px}
+.manager .groupTitle[aria-expanded=true] .groupArrow{transform:rotate(45deg);margin-top:-4px}
+.manager .groupText{display:grid;gap:5px;min-width:0;flex:1}
+.manager .groupName{font-size:16px;line-height:1.4;overflow-wrap:anywhere;font-weight:700}
+.manager .groupMeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;line-height:1.5;font-weight:500;color:#465b51}
+.manager .groupWhite{color:#146544}.manager .groupBlack{color:#a4262c}.manager .groupSelection{color:#254d83;font-weight:600}.manager .groupSelection:empty{display:none}
+.manager .groupPanel{padding:0 14px 4px 27px;border-top:1px solid #d5e1da;min-width:0}
+.manager .groupActions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding:8px 0 2px}
+.manager .groupActions button,.manager .rowActions button{font-size:12px;min-height:32px;padding:5px 9px}
+.manager .groupActions button:last-child,.manager .rowActions button:nth-child(3){color:#a4262c}
+.manager .ruleRow{margin:0;min-width:0;gap:10px;padding:12px 0;align-items:center}
+.manager #rows>.ruleRow{border:1px solid #dbe5df;border-radius:9px;padding:12px 14px;background:#fff}
+.manager .groupPanel .ruleRow{border-top:1px solid #e1e9e5;position:relative}
+.manager .ruleTag{font-size:12px;line-height:1.5;font-weight:600}
+.manager .ruleUrl{font-size:14px;line-height:1.5;color:#23332c}
+.manager .ruleNote{font-size:12px;line-height:1.5}
+.manager .rowActions{gap:6px;flex-wrap:wrap;max-width:280px;justify-content:flex-end}
+.manager #rows button:hover:not(:disabled):not(.groupTitle){background:#edf4ef}
+.manager #rows button:focus-visible,.manager #toggleGroups:focus-visible{outline:2px solid #1d759d;outline-offset:2px}
+@media(max-width:760px){.manager .ruleRow{grid-template-columns:auto minmax(0,1fr)}.manager .rowActions{grid-column:2;justify-content:flex-start;max-width:none;padding-left:0}.manager .groupPanel{padding-left:18px;padding-right:10px}.manager .groupTitle{padding:10px 12px}.manager .groupActions{justify-content:flex-start}}
+@media(max-width:420px){.manager main{width:calc(100% - 20px)}.manager .records{padding:12px}.manager .groupMeta{gap:4px 9px}.manager .groupPanel{padding-left:10px}.manager .groupTitle{gap:8px}.manager .groupActions button,.manager .rowActions button{padding:5px 7px}}

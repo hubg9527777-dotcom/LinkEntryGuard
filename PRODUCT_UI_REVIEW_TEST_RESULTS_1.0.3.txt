@@ -1,0 +1,113 @@
+LinkEntryGuard 1.0.3 · 产品交互专项复查
+构建：1.0.3-r20261206.8
+基线：LinkEntryGuard_1.0.3_SimpleUI_Source.zip
+
+改动与理由：
+1. 确认页正常访问时收起技术检测，保留“打不开网页？”入口，打开失败时展开；白名单保存成功但打开失败时明确说明保存结果和原因，避免重复错误。
+2. 名单管理按选择显示批量操作；只显示有意义的转换方向、合并及移出分组；无备份时不显示撤销；空白表单不显示清空，编辑时显示取消编辑。
+3. 单条转换直接显示目标名单，分组标签移除 HTTP 术语；解散分组和移除整组名单名称区分。
+4. 弹窗保护状态使用中文；备注、范围、记录、故障提示更易懂；白名单加入并继续保持原单按钮。
+5. 未更改安全授权、网址长度和规则策略。首次可选授权仍需用户明确操作，宽范围白名单和重要批量操作确认保留。
+
+范围验证：background.js 只更改构建编号；manifest、policy、list-tools、内容脚本、failsafe、release workflow 字节一致。
+测试：17 个 Node 测试脚本全部正常退出；最后一次表单按钮调整后重新执行名单管理及静态安全测试均通过。
+限制：当前环境 Chromium 管理策略禁止加载扩展，未完成真实浏览器安装、截图及视觉验收。测试为 Node 实际脚本、模拟 Chrome API、本地 HTTP 服务器及静态检查。不能据此保证所有真实浏览器场景均正常。
+
+修改文件：
+README.md
+background.js
+confirm.css
+confirm.html
+confirm.js
+list-quick.js
+lists.html
+lists.js
+popup.html
+popup.js
+tests/confirm-integration.js
+tests/confirm-page.js
+tests/lists-manager-events.js
+tests/popup-events.js
+tests/security-static.js
+tests/ui-composed.js
+tests/ui-transport.js
+ui-transport.js
+
+逐项测试结果：
+
+=== tests/always-visible.js (exit 0) ===
+PASS: extension/authorized-incognito note, restoration after DOM removal, user-off and state validation.
+
+=== tests/confirm-integration.js (exit 0) ===
+[LEG] grant cleanup failed; retained for retry
+[LEG] grant cleanup failed; retained for retry
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+PASS: exact Facebook checkpoint fixture, 60 native whitelist match simulations, blocked and unlisted redirects, guarded policy writes, uncertain storage commit and crash recovery.
+PASS: local HTTP 301/302/303/307/308 with Node fetch; DNR decision modeled separately; POST body retained on 307/308; black redirect not sent.
+PASS: 50 automatic whitelist navigations in one tab, including 25 repeated URLs; no broader grants, blacklist and unlisted targets still enforced.
+PASS: persisted intercept rule, fail-safe, one-time confirmation, exact URL, cleanup, source authorization, log privacy.
+PASS: one-message whitelist save/dispatch, same-target explicit retry, next destination unlisted, failure separation, stale/foreign URL rejection and black priority.
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+PASS: long exact URL (RE2 memory failure simulated), both fragment forms, temporary cleanup, automatic continuation, query/host/case boundaries, black priority, unsafe literal rejection.
+[LEG] confirmation rejected
+PASS: ad-style entry and landing, byte-preserved nested queries, separate one-click approval per observed hop, associated exact rules.
+PASS: optional redirect observer, Facebook fixture A→B→C across confirmation/reissued request IDs, document binding, wrong-token rejection, auto-group existing rules without DNR changes, independent visits, detach, blacklist and revocation.
+
+=== tests/confirm-page.js (exit 0) ===
+PASS: confirmation page renders profile, offers distinct normal/incognito actions, restores buttons on errors.
+
+=== tests/floating-label-events.js (exit 0) ===
+PASS: floating label drag boundaries, pointer cancel, lost capture, blur, double-click editing and state sync.
+
+=== tests/list-quick-events.js (exit 0) ===
+PASS: quick list, single white save/continue, automatic verified association, uncertain links remain independent, trusted editing, conversion, removal, failure handling.
+
+=== tests/list-tools.js (exit 0) ===
+PASS: safe import, duplicate/conflict preservation, batch operations, directory scope and regex parity.
+PASS: full/fragment-free URL matching, empty hash and exact path/query boundaries.
+PASS: group metadata import/export round-trip, conflict isolation, unchanged policy and detach state.
+
+=== tests/lists-manager-events.js (exit 0) ===
+PASS: actual manager scripts, preview before save, conflict retention, filtered selection, bulk conversion, undo and local test.
+PASS: group manager merge, expand/collapse, rename, search, detach, group deletion and undo.
+
+=== tests/page-click-events.js (exit 0) ===
+PASS: ordinary website events are no longer intercepted by DOM script; Teams and network failsafe retained.
+
+=== tests/popup-events.js (exit 0) ===
+PASS: popup toggle, per-profile note editing on blur, failures roll back, protection status visible.
+
+=== tests/privacy-failure.js (exit 0) ===
+PASS: privacy isolation failure disables log writes and removes prior log records.
+
+=== tests/release-safety.js (exit 0) ===
+PASS: pinned CI checkout, separate read-only tests, explicit release allowlist and all manifest/UI assets.
+
+=== tests/release-tag.js (exit 0) ===
+PASS: release tag check accepts matching lightweight/annotated tags, rejects moved/missing tags and wrong version (mocked CLI).
+
+=== tests/security-static.js (exit 0) ===
+PASS: packaged permissions, message surface, sensitive logging, trusted keyboard editing, and safe DOM sinks.
+
+=== tests/teams-events.js (exit 0) ===
+PASS: Teams link click, Ctrl/Shift-click, middle-click, keyboard, context menu, hash link and mouse down behavior.
+
+=== tests/test.js (exit 0) ===
+PASS: manifest, URL validation, Teams host matching and JS syntax.
+
+=== tests/ui-composed.js (exit 0) ===
+PASS: actual UI script order, shared transport, screenshot-like list failure, retry recovery, blacklist remains blocked.
+
+=== tests/ui-transport.js (exit 0) ===
+PASS: read retry, stale build identification, no automatic mutation replay.

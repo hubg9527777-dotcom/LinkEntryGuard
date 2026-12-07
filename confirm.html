@@ -7,14 +7,16 @@
     <h1 id="heading">打开链接</h1>
     <section class="target" aria-label="目标网址"><div class="eyebrow">准备访问</div><strong id="domain">正在检查网址…</strong><div id="address" class="address"></div></section>
     <p id="navigationHint" class="navigationHint" hidden></p>
-    <section id="listQuick" class="listQuick" aria-label="当前浏览器链接名单"><div class="listTop"><strong id="listState">名单检测中…</strong><button type="button" id="retryList" class="textButton" hidden>重试</button><button type="button" id="manageLists" class="textButton">管理名单</button></div><div class="profilePolicy"><span class="policyWhite">白名单：当前浏览器自动打开</span><span class="policyBlack">黑名单：当前浏览器优先阻止</span><small>仅适用于本插件控制的访问；各 Chrome 个人资料名单独立。</small></div><div id="listMatches" class="listMatches"></div><div id="listControls" hidden><label for="listScope">范围</label><select id="listScope"><option value="url">当前网址</option><option value="site">整个网站（同协议及域名）</option></select><input id="listNote" type="text" maxlength="80" placeholder="备注（选填）" aria-label="名单备注"><div class="listButtons"><button type="button" id="addWhite" class="whiteButton">加入白名单</button><button type="button" id="addBlack" class="blackButton">加入黑名单</button></div></div><small class="listPrivacyHint">网址及备注在本机保存，请勿保存含敏感参数的网址。</small><div id="listFeedback" role="status" aria-live="polite"></div></section>
+    <section id="redirectControls" class="redirectControls" aria-label="本次访问过程" hidden><p id="redirectHint" role="status"></p><details id="redirectHistory" hidden><summary>查看本次跳转过程</summary><ol id="redirectSteps"></ol><small>仅显示本次已识别的跳转，未捕获的网址不会列出。</small></details></section>
+    <section id="listQuick" class="listQuick" aria-label="当前浏览器链接名单"><div class="listTop"><strong id="listState">正在检查名单…</strong><button type="button" id="retryList" class="textButton" hidden>重试</button><button type="button" id="manageLists" class="textButton">管理名单</button></div><div class="profilePolicy"><span class="policyWhite">白名单：自动打开</span><span class="policyBlack">黑名单：禁止访问</span><small>白名单入口的可靠站内跳转自动继续；新网站首次确认。黑名单优先。</small></div><div id="listMatches" class="listMatches"></div><div id="listControls" hidden><details class="scopeDetails"><summary id="scopeSummary">允许范围：当前网址（可调整）</summary><label for="listScope">适用范围</label><select id="listScope"><option value="url">仅此网址（默认）</option><option value="site">整个网站（范围更大）</option></select></details><input id="listNote" type="text" maxlength="80" placeholder="备注（选填）" aria-label="名单备注" autocomplete="off" spellcheck="false"><div class="listButtons"><button type="button" id="addWhite" class="whiteButton">加入白名单并继续</button><button type="button" id="addBlack" class="blackButton">加入黑名单</button></div></div><small class="listPrivacyHint">名单仅保存在本机。请勿保存含密码、登录凭据等敏感信息的网址。</small><div id="listFeedback" role="status" aria-live="polite"></div></section>
     <div class="actions">
-      <button id="approve" class="normal" disabled>在当前浏览器打开</button>
+      <button id="approve" class="normal" title="在当前浏览器打开，不新增白名单" disabled>仅打开这一次</button>
       <button id="incognito" class="private" disabled><img src="icons/incognito.svg" width="21" height="21" alt="">无痕打开</button>
     </div>
     <button id="cancel" class="cancel">取消访问</button>
     <div id="status" role="status" class="status" aria-live="polite"></div>
+    <div class="networkDiagnostic"><p id="buildInfo" class="buildInfo">构建校验中：1.0.3-r20261206.15</p><details id="networkDetails" hidden><summary>打不开网页？</summary><button type="button" id="networkCheck" hidden>检测网络规则</button><p id="networkResult" role="status" aria-live="polite" hidden></p></details></div>
   </main>
-  <script src="ui-transport.js"></script><script src="confirm.js"></script><script src="list-quick.js"></script>
+  <script src="policy.js"></script><script src="ui-transport.js"></script><script src="confirm.js"></script><script src="list-quick.js"></script>
   <script src="floating-label.js"></script>
 </body></html>

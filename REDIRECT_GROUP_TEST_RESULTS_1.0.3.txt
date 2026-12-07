@@ -1,0 +1,59 @@
+== tests/always-visible.js ==
+PASS: extension/authorized-incognito note, restoration after DOM removal, user-off and state validation.
+== tests/confirm-integration.js ==
+[LEG] grant cleanup failed; retained for retry
+[LEG] grant cleanup failed; retained for retry
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+[LEG] confirmation rejected
+PASS: exact Facebook checkpoint fixture, 60 native whitelist match simulations, blocked and unlisted redirects, guarded policy writes, uncertain storage commit and crash recovery.
+PASS: local HTTP 301/302/303/307/308 with Node fetch; DNR decision modeled separately; POST body retained on 307/308; black redirect not sent.
+PASS: 50 automatic whitelist navigations in one tab, including 25 repeated URLs; no broader grants, blacklist and unlisted targets still enforced.
+PASS: persisted intercept rule, fail-safe, one-time confirmation, exact URL, cleanup, source authorization, log privacy.
+[LEG] confirmation rejected
+PASS: optional redirect observer, Facebook fixture A→B→C across confirmation/reissued request IDs, document binding, wrong-token rejection, auto-group existing rules without DNR changes, independent visits, detach, blacklist and revocation.
+== tests/confirm-page.js ==
+PASS: confirmation page renders profile, offers distinct normal/incognito actions, restores buttons on errors.
+== tests/floating-label-events.js ==
+PASS: floating label drag boundaries, pointer cancel, lost capture, blur, double-click editing and state sync.
+== tests/list-quick-events.js ==
+PASS: quick list status, note prefilling, trusted editing, conversion, auto-open, removal, failure handling and explicit related whitelist action.
+== tests/list-tools.js ==
+PASS: safe import, duplicate/conflict preservation, batch operations, directory scope and regex parity.
+PASS: full/fragment-free URL matching, empty hash and exact path/query boundaries.
+PASS: group metadata import/export round-trip, conflict isolation, unchanged policy and detach state.
+== tests/lists-manager-events.js ==
+PASS: actual manager scripts, preview before save, conflict retention, filtered selection, bulk conversion, undo and local test.
+PASS: group manager merge, expand/collapse, rename, search, detach, group deletion and undo.
+== tests/page-click-events.js ==
+PASS: ordinary website events are no longer intercepted by DOM script; Teams and network failsafe retained.
+== tests/popup-events.js ==
+PASS: popup toggle, per-profile note editing on blur, failures roll back, protection status visible.
+== tests/privacy-failure.js ==
+PASS: privacy isolation failure disables log writes and removes prior log records.
+== tests/release-safety.js ==
+PASS: pinned CI checkout, separate read-only tests, explicit release allowlist and all manifest/UI assets.
+== tests/release-tag.js ==
+PASS: release tag check accepts matching lightweight/annotated tags, rejects moved/missing tags and wrong version (mocked CLI).
+== tests/security-static.js ==
+PASS: packaged permissions, message surface, sensitive logging, trusted keyboard editing, and safe DOM sinks.
+== tests/teams-events.js ==
+PASS: Teams link click, Ctrl/Shift-click, middle-click, keyboard, context menu, hash link and mouse down behavior.
+== tests/test.js ==
+PASS: manifest, URL validation, Teams host matching and JS syntax.
+== tests/ui-composed.js ==
+PASS: actual UI script order, shared transport, screenshot-like list failure, retry recovery, blacklist remains blocked.
+== tests/ui-transport.js ==
+PASS: read retry, stale build identification, no automatic mutation replay.
+
+17/17 test scripts passed (Node.js v22.16.0).
+The existing integration suite exercised a real local HTTP server and modeled DNR separately. Redirect grouping uses mocked Chrome events, not live Chrome traffic.
+Browser verification attempted with Chromium 144.0.7559.96: extension install and chrome://extensions blocked by administrator policy (ERR_BLOCKED_BY_ADMINISTRATOR). No live Facebook login or real extension event ordering was verified. User acceptance test remains necessary.

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const ids=Object.fromEntries(['domain','address','approve','incognito','cancel','status','profileName'].map(key=>[key,{
+const ids=Object.fromEntries(['domain','address','approve','incognito','cancel','status','profileName','networkCheck','networkResult'].map(key=>[key,{
   textContent:'',hidden:false,disabled:['approve','incognito'].includes(key),handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}
 }]));
 const document={getElementById:key=>ids[key]};
@@ -12,10 +12,10 @@ const location={hash:'#'+target,replace(url){this.replaced=url;},reload(){this.r
 const window={handlers:{},addEventListener(k,fn){this.handlers[k]=fn;}};window.top=window;window.self=window;
 const sent=[];
 let result={ok:true};
-const opened=[];
-const chrome={runtime:{id:'test-extension',sendMessage:async message=>{sent.push(message);if(message.type==='get-ui')return {ok:true,ui:{name:'测试账号',show:true}};return result;}},tabs:{getCurrent:async()=>({id:10}),remove:async()=>{},create:async options=>{opened.push(options);}}};
-const LegUI={watchProfile:fn=>{chrome.runtime.sendMessage({type:'get-ui'}).then(r=>fn(r.ui.name));},request:async m=>{const r=await chrome.runtime.sendMessage(m);if(!r?.ok)throw new Error(r?.reason||'失败');return r;}};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','confirm.js'),'utf8'),{window,document,location,chrome,URL,console,LegUI});
+const opened=[],dnrCalls=[];
+const chrome={declarativeNetRequest:{getDynamicRules:async()=>[{id:1000,action:{type:'allow'}}],getSessionRules:async()=>[],testMatchOutcome:async request=>{dnrCalls.push(request);return {matchedRules:[{ruleId:1000,rulesetId:'_dynamic'}]};}},runtime:{id:'test-extension',sendMessage:async message=>{sent.push(message);if(message.type==='get-ui')return {ok:true,ui:{name:'测试账号',show:true}};return result;}},tabs:{getCurrent:async()=>({id:10}),remove:async()=>{},create:async options=>{opened.push(options);}}};
+const LegUI={BUILD:'1.0.3-r20261206.15',watchProfile:fn=>{chrome.runtime.sendMessage({type:'get-ui'}).then(r=>fn(r.ui.name));},request:async m=>{const r=await chrome.runtime.sendMessage(m);if(!r?.ok)throw new Error(r?.reason||'失败');return r;}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','policy.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'..','confirm.js'),'utf8'),{window,document,location,chrome,URL,console,LegUI});
 (async()=>{
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(ids.approve.disabled,false);
@@ -23,17 +23,23 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','confirm.js'),'utf8'
   assert.equal(ids.domain.textContent,'www.google.com');
   assert.equal(ids.profileName.textContent,'当前浏览器：测试账号');
   assert.equal(ids.profileName.hidden,false,'identity is visible even when floating note is enabled');
+  await ids.networkCheck.handlers.click({isTrusted:false});assert.equal(dnrCalls.length,0);
+  await ids.networkCheck.handlers.click({isTrusted:true});
+  assert.equal(dnrCalls.length,2);assert.equal(dnrCalls[0].url,target);assert.equal(dnrCalls[1].url,target.split('#')[0]);
+  assert.equal(dnrCalls[0].tabId,10);assert.match(ids.networkResult.textContent,/动态 #1000 放行/);assert.ok(!ids.networkResult.textContent.includes(target));
+  assert.equal(ids.networkCheck.disabled,false);
+  const before=sent.length;await ids.approve.handlers.click({isTrusted:false});await ids.incognito.handlers.click();await ids.cancel.handlers.click({isTrusted:false});assert.equal(sent.length,before,'untrusted clicks must not dispatch navigation');
   result={ok:false,reason:'Chrome 当前不允许创建无痕窗口'};
-  await ids.incognito.handlers.click();
+  await ids.incognito.handlers.click({isTrusted:true});
   assert.match(ids.status.textContent,/不允许创建无痕窗口/);
   assert.equal(ids.cancel.disabled,false,'failed navigation must not trap the user');
   result={ok:true};
-  await ids.incognito.handlers.click();
+  await ids.incognito.handlers.click({isTrusted:true});
   assert.ok(sent.some(item=>item.type==='confirm-incognito'&&item.url===target));
   assert.equal(ids.incognito.disabled,true);
   location.hash='#https://other.test/';window.handlers.hashchange();assert.equal(location.reloaded,true);assert.equal(ids.approve.disabled,true);
   const embedded={top:{},self:{},addEventListener(){}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','confirm.js'),'utf8'),{window:embedded,document,location,chrome,URL,console,LegUI});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','policy.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'..','confirm.js'),'utf8'),{window:embedded,document,location,chrome,URL,console,LegUI});
   assert.equal(ids.cancel.disabled,true,'embedded web-accessible page must not offer cancel');
   await ids.cancel.handlers.click({isTrusted:true});
   assert.equal(location.replaced,undefined);

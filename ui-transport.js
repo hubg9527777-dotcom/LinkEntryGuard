@@ -1,7 +1,7 @@
 // Trusted extension UI only. Keep build ID in sync with background.js.
 'use strict';
 const LegUI = (() => {
-  const BUILD = '1.0.2-r20261125.9';
+  const BUILD = '1.0.3-r20261206.15';
   const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
   function error(code,reason){return Object.assign(new Error(reason),{code});}
   async function request(message,{read=false}={}) {

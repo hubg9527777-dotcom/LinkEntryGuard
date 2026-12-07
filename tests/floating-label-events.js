@@ -52,6 +52,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','floating-label.js')
   chip.handlers.dblclick({isTrusted:true});
   const field=chip.children[1];
   assert.equal(field.tagName,'input');
+  assert.equal(field.attributes.autocomplete,'off');assert.equal(field.attributes.spellcheck,'false');
   field.value='研究专用';
   field.handlers.blur();
   await new Promise(resolve=>setImmediate(resolve));
@@ -62,6 +63,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','floating-label.js')
   assert.equal(host.style.right,'110px');
   chip.handlers.pointerdown({isTrusted:true,button:0,pointerId:7,clientX:200,clientY:100});
   chip.handlers.pointermove({isTrusted:true,pointerId:7,clientX:165,clientY:120});
+  // A hostile page can mutate the public host style before pointerup.
+  host.style.top='777px';host.style.right='888px';
   chip.handlers.pointerup({isTrusted:true,pointerId:7,clientX:165,clientY:120});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(JSON.stringify(stored.position),JSON.stringify({top:20,right:145}),'drag must persist top/right offsets');
